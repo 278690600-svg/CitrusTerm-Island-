@@ -1,0 +1,142 @@
+{
+  "name": "dynamic-island",
+  "productName": "灵动岛",
+  "version": "1.3.0",
+  "description": "CitrusTerm Island is a lightweight desktop island for media, lyrics, system stats, notes, todos, clipboard, apps, and focus sessions on Windows, Linux, and macOS.",
+  "main": "main.js",
+  "author": "The Dynamic Island Authors",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/278690600-svg/CitrusTerm-Island-",
+  "desktopName": "dynamic-island",
+  "keywords": [
+    "electron",
+    "windows",
+    "linux",
+    "macos",
+    "dynamic-island",
+    "citrusterm-island",
+    "desktop-widget",
+    "media",
+    "lyrics",
+    "productivity"
+  ],
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "preview": "electron scripts/preview.js",
+    "preview:all": "electron scripts/preview.js --all",
+    "check": "node scripts/check.js",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win nsis --x64",
+    "dist:linux": "electron-builder --linux AppImage deb --x64",
+    "dist:mac": "electron-builder --mac dmg zip --x64 --arm64"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.dynamicisland.desktop",
+    "productName": "灵动岛",
+    "copyright": "Copyright © 2026 The Dynamic Island Authors",
+    "asar": false,
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "scripts/smtc-host.ps1",
+      "assets/icon.png",
+      "assets/tray.png",
+      "assets/tray@2x.png",
+      "assets/trayTemplate.png",
+      "assets/trayTemplate@2x.png",
+      "LICENSE",
+      "NOTICE",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "CitrusTermIsland-Setup-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "灵动岛",
+      "displayLanguageSelector": true,
+      "installerLanguages": [
+        "en_US",
+        "zh_CN",
+        "zh_TW",
+        "ja_JP"
+      ],
+      "language": "1033",
+      "include": "build/installer.nsh",
+      "artifactName": "CitrusTermIsland-Setup-${version}-${arch}.${ext}"
+    },
+    "mac": {
+      "icon": "build/icon.png",
+      "category": "public.app-category.productivity",
+      "identity": null,
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "artifactName": "CitrusTermIsland-${version}-mac-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "灵动岛 ${version}"
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "category": "Utility",
+      "syncDesktopName": true,
+      "maintainer": "CitrusTerm Island <278690600-svg@users.noreply.github.com>",
+      "synopsis": "Desktop media, notes, and focus widget",
+      "description": "A frameless desktop island with media controls, synced lyrics, system stats, notes, todos, clipboard history, app search, and focus sessions.",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "CitrusTermIsland-${version}-linux-${arch}.${ext}"
+    }
+  }
+}

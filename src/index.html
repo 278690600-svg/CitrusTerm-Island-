@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self';" />
+  <title>灵动岛</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='9' width='26' height='14' rx='7' fill='%2322d3ee'/%3E%3Ccircle cx='11' cy='16' r='3' fill='%2308080c'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-prev" viewBox="0 0 24 24">
+      <rect x="5" y="5" width="2.4" height="14" rx="1.2" fill="currentColor" />
+      <path d="M19 6.2v11.6a1 1 0 0 1-1.5.86l-9.6-5.8a1 1 0 0 1 0-1.72l9.6-5.8A1 1 0 0 1 19 6.2Z" fill="currentColor" />
+    </symbol>
+    <symbol id="i-next" viewBox="0 0 24 24">
+      <path d="M5 6.2v11.6a1 1 0 0 0 1.5.86l9.6-5.8a1 1 0 0 0 0-1.72l-9.6-5.8A1 1 0 0 0 5 6.2Z" fill="currentColor" />
+      <rect x="16.6" y="5" width="2.4" height="14" rx="1.2" fill="currentColor" />
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24">
+      <path d="M8 5.6v12.8a1 1 0 0 0 1.54.84l9.7-6.4a1 1 0 0 0 0-1.68l-9.7-6.4A1 1 0 0 0 8 5.6Z" fill="currentColor" />
+    </symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24">
+      <rect x="7" y="5" width="3.4" height="14" rx="1.7" fill="currentColor" />
+      <rect x="13.6" y="5" width="3.4" height="14" rx="1.7" fill="currentColor" />
+    </symbol>
+    <symbol id="i-note" viewBox="0 0 24 24">
+      <path d="M9 18.5V6.4l10-2.4v11.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+      <ellipse cx="6.6" cy="18.6" rx="2.6" ry="2.2" fill="currentColor" />
+      <ellipse cx="16.6" cy="15.7" rx="2.6" ry="2.2" fill="currentColor" />
+    </symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24">
+      <path d="M3 12.5h4l2.2-6 3.6 11 2.4-6.5H21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+    </symbol>
+    <symbol id="i-lyrics" viewBox="0 0 24 24">
+      <path d="M5 6.5h9M5 12h14M5 17.5h7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+      <circle cx="18.5" cy="6.5" r="1.7" fill="currentColor" />
+    </symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24">
+      <path d="m4.5 19.5 1-4.6L16.3 4.1a2 2 0 0 1 2.9 0l.7.7a2 2 0 0 1 0 2.9L9.1 18.5l-4.6 1Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+      <path d="m14.6 5.8 3.6 3.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+    </symbol>
+    <symbol id="i-todo" viewBox="0 0 24 24">
+      <rect x="4" y="4" width="16" height="16" rx="4.5" fill="none" stroke="currentColor" stroke-width="1.7" />
+      <path d="m8.2 12.2 2.8 2.8 5-5.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+    </symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24">
+      <rect x="5.5" y="5" width="13" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.7" />
+      <path d="M9 5V4.2A1.2 1.2 0 0 1 10.2 3h3.6A1.2 1.2 0 0 1 15 4.2V5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+      <path d="M9 10h6M9 14h4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+    </symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24">
+      <rect x="4" y="4" width="6.5" height="6.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.7" />
+      <rect x="13.5" y="4" width="6.5" height="6.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.7" />
+      <rect x="4" y="13.5" width="6.5" height="6.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.7" />
+      <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.7" />
+    </symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24">
+      <path d="M4 8h8M16 8h4M4 16h4M12 16h8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+      <circle cx="14" cy="8" r="2.1" fill="none" stroke="currentColor" stroke-width="1.7" />
+      <circle cx="10" cy="16" r="2.1" fill="none" stroke="currentColor" stroke-width="1.7" />
+    </symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24">
+      <circle cx="12" cy="13.2" r="7.2" fill="none" stroke="currentColor" stroke-width="1.7" />
+      <path d="M12 9.6v3.8l2.4 1.8M9.5 3h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+    </symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24">
+      <path d="m6 14.5 6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+    </symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24">
+      <path d="M6.5 12h11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 24 24">
+      <path d="m7 7 10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+    </symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24">
+      <circle cx="9" cy="7" r="1.3" fill="currentColor" /><circle cx="15" cy="7" r="1.3" fill="currentColor" />
+      <circle cx="9" cy="12" r="1.3" fill="currentColor" /><circle cx="15" cy="12" r="1.3" fill="currentColor" />
+      <circle cx="9" cy="17" r="1.3" fill="currentColor" /><circle cx="15" cy="17" r="1.3" fill="currentColor" />
+    </symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24">
+      <path d="M4.5 9.5v5h3l4 3.4V6.1l-4 3.4h-3Z" fill="currentColor" />
+      <path d="M15 8.5a5 5 0 0 1 0 7M17.6 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+    </symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24">
+      <path d="M4.5 9.5v5h3l4 3.4V6.1l-4 3.4h-3Z" fill="currentColor" />
+      <path d="m15.4 9.4 4.2 5.2M19.6 9.4l-4.2 5.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24">
+      <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24">
+      <path d="M5 7h14M9.5 7V5.2A1.2 1.2 0 0 1 10.7 4h2.6a1.2 1.2 0 0 1 1.2 1.2V7M7 7l.8 12.1A1.9 1.9 0 0 0 9.7 21h4.6a1.9 1.9 0 0 0 1.9-1.9L17 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+    </symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24">
+      <rect x="8.5" y="8.5" width="11" height="11" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.6" />
+      <path d="M15.5 5.6A1.7 1.7 0 0 0 13.9 4H6.6A2.6 2.6 0 0 0 4 6.6v7.3a1.7 1.7 0 0 0 1.6 1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24">
+      <circle cx="10.8" cy="10.8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.8" />
+      <path d="m15.5 15.5 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+    </symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24">
+      <path d="M3.8 7.4A2.4 2.4 0 0 1 6.2 5h3.3l2 2.4h6.3a2.4 2.4 0 0 1 2.4 2.4v7.8a2.4 2.4 0 0 1-2.4 2.4H6.2a2.4 2.4 0 0 1-2.4-2.4V7.4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+    </symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24">
+      <path d="M19.4 10.2A7.7 7.7 0 1 0 20 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+      <path d="M19.8 5.2v5.2h-5.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+    </symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24">
+      <path d="M12 21s6.5-6.1 6.5-11a6.5 6.5 0 1 0-13 0C5.5 14.9 12 21 12 21Z" fill="none" stroke="currentColor" stroke-width="1.6" />
+      <circle cx="12" cy="10" r="2.3" fill="none" stroke="currentColor" stroke-width="1.6" />
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="m5 12.5 4.4 4.4L19 7" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+    </symbol>
+  </svg>
+
+  <div id="stage">
+    <div id="island" data-mode="idle" data-page="media">
+      <div class="cover-glow" id="coverGlow"></div>
+      <div class="noise"></div>
+
+      <!-- tiny pill -->
+      <div class="layer layer-compact">
+        <div class="compact compact-idle">
+          <span class="orb"></span>
+          <span class="compact-main">
+            <span class="compact-tag" id="focusTag" hidden>专注</span>
+            <span class="compact-time" id="compactTime">--:--</span>
+          </span>
+          <div class="eq eq-sm" aria-hidden="true"><i></i><i></i><i></i></div>
+        </div>
+        <div class="compact compact-hover">
+          <span class="orb"></span>
+          <div class="hover-text">
+            <span class="hover-title mq"><span class="mq-inner" id="hoverTitle">今天</span></span>
+            <span class="hover-artist" id="hoverArtist">--</span>
+          </div>
+          <span class="compact-clock" id="hoverClock">--:--</span>
+          <div class="eq eq-sm" aria-hidden="true"><i></i><i></i><i></i></div>
+        </div>
+        <div class="volume-toast" id="volumeToast">
+          <svg class="icon"><use href="#i-volume" /></svg>
+          <div class="vt-main">
+            <span id="volumeToastText">50%</span>
+            <div class="vt-bar"><i id="volumeToastBar"></i></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- peeking new track -->
+      <div class="layer layer-peek">
+        <div class="peek-art" id="peekArtWrap">
+          <div class="art-fallback"><svg class="icon"><use href="#i-note" /></svg></div>
+          <img id="peekArt" alt="" />
+        </div>
+        <div class="peek-meta">
+          <div class="peek-title mq"><span class="mq-inner" id="peekTitle">正在播放</span></div>
+          <div class="peek-artist" id="peekArtist">--</div>
+        </div>
+        <div class="peek-side">
+          <span class="peek-weather" id="peekWeather"></span>
+          <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        </div>
+      </div>
+
+      <!-- expanded panel -->
+      <div class="layer layer-open">
+        <header class="open-head">
+          <div class="head-status" id="dragHandle" title="按住拖动灵动岛">
+            <svg class="grip"><use href="#i-grip" /></svg>
+            <span class="head-dot" id="headDot"></span>
+            <span id="headLabel">正在播放</span>
+          </div>
+          <div class="head-actions">
+            <button class="icon-btn page-btn" data-page="media" title="正在播放" aria-label="正在播放">
+              <svg class="icon"><use href="#i-note" /></svg>
+            </button>
+            <button class="icon-btn page-btn" data-page="lyrics" title="歌词" aria-label="歌词">
+              <svg class="icon"><use href="#i-lyrics" /></svg>
+            </button>
+            <button class="icon-btn page-btn" data-page="system" title="系统状态" aria-label="系统状态">
+              <svg class="icon"><use href="#i-pulse" /></svg>
+            </button>
+            <button class="icon-btn page-btn" data-page="notes" title="便签" aria-label="便签">
+              <svg class="icon"><use href="#i-pen" /></svg>
+            </button>
+            <button class="icon-btn page-btn" data-page="todos" title="待办" aria-label="待办">
+              <svg class="icon"><use href="#i-todo" /></svg>
+            </button>
+            <button class="icon-btn page-btn" data-page="clipboard" title="剪贴板" aria-label="剪贴板">
+              <svg class="icon"><use href="#i-clip" /></svg>
+            </button>
+            <button class="icon-btn page-btn" data-page="apps" title="应用" aria-label="应用">
+              <svg class="icon"><use href="#i-grid" /></svg>
+            </button>
+            <button class="icon-btn page-btn" data-page="focus" title="专注" aria-label="专注">
+              <svg class="icon"><use href="#i-timer" /></svg>
+            </button>
+            <button class="icon-btn page-btn" data-page="settings" title="设置" aria-label="设置">
+              <svg class="icon"><use href="#i-gear" /></svg>
+            </button>
+            <span class="head-sep"></span>
+            <button class="icon-btn win-btn" id="collapseBtn" title="缩小" aria-label="缩小">
+              <svg class="icon"><use href="#i-minus" /></svg>
+            </button>
+            <button class="icon-btn win-btn close-btn" id="closeBtn" title="关闭灵动岛" aria-label="关闭灵动岛">
+              <svg class="icon"><use href="#i-close" /></svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="open-body">
+          <!-- media -->
+          <section class="page page-media is-active" data-page="media">
+            <div class="media-hero">
+              <div class="art-wrap" id="artWrap">
+                <div class="art-fallback"><svg class="icon"><use href="#i-note" /></svg></div>
+                <img id="cover" alt="" />
+                <div class="art-shine"></div>
+              </div>
+              <div class="media-meta">
+                <div class="source"><span class="source-dot"></span><span id="sourceName">Windows 媒体</span></div>
+                <div class="track-title mq"><span class="mq-inner" id="trackTitle">还没有正在播放的音乐</span></div>
+                <div class="track-artist" id="trackArtist">打开任意音乐 App，这里会自动同步</div>
+              </div>
+              <div class="eq eq-lg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            </div>
+
+            <div class="progress">
+              <div class="seekbar" id="seekbar" role="slider" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100">
+                <div class="seek-track"><div class="seek-fill" id="seekFill"></div></div>
+                <div class="seek-thumb" id="seekThumb"></div>
+              </div>
+              <div class="time-row"><span id="timeCur">0:00</span><span id="timeDur">0:00</span></div>
+            </div>
+
+            <div class="controls">
+              <button class="ctrl" id="btnPrev" aria-label="上一首">
+                <svg class="icon"><use href="#i-prev" /></svg>
+              </button>
+              <button class="ctrl ctrl-main" id="btnPlay" aria-label="播放或暂停">
+                <svg class="icon icon-play"><use href="#i-play" /></svg>
+                <svg class="icon icon-pause"><use href="#i-pause" /></svg>
+              </button>
+              <button class="ctrl" id="btnNext" aria-label="下一首">
+                <svg class="icon"><use href="#i-next" /></svg>
+              </button>
+            </div>
+
+            <div class="volume-row">
+              <button class="vol-btn" id="btnMute" title="静音" aria-label="静音">
+                <svg class="icon icon-vol"><use href="#i-volume" /></svg>
+                <svg class="icon icon-mute"><use href="#i-mute" /></svg>
+              </button>
+              <input class="vol-range" id="volumeRange" type="range" min="0" max="100" step="1" value="50" aria-label="系统音量" />
+              <span class="vol-pct" id="volPct">50%</span>
+            </div>
+
+            <button class="lyric-peek" id="lyricPeek" title="查看完整歌词">
+              <span class="lyric-tag">歌词</span>
+              <span class="lyric-peek-text" id="lyricPeekText">暂无歌词</span>
+            </button>
+          </section>
+
+          <!-- lyrics -->
+          <section class="page page-lyrics" data-page="lyrics">
+            <div class="lyrics-head">
+              <div class="lyrics-head-meta">
+                <div class="lyrics-title mq"><span class="mq-inner" id="lyricsTitle">暂无播放</span></div>
+                <div class="lyrics-artist" id="lyricsArtist">打开音乐后自动匹配歌词</div>
+              </div>
+              <span class="lyrics-badge" id="lyricsSource">在线匹配</span>
+            </div>
+            <div class="lyrics-view">
+              <div class="lyrics-list" id="lyricsList"></div>
+              <div class="lyrics-empty" id="lyricsEmpty">
+                <div class="empty-icon"><svg class="icon"><use href="#i-lyrics" /></svg></div>
+                <span>暂无歌词</span>
+                <i>播放歌曲后自动匹配，可在设置中关闭</i>
+              </div>
+            </div>
+          </section>
+
+          <!-- system -->
+          <section class="page page-system" data-page="system">
+            <div class="sys-top">
+              <div>
+                <div class="sys-date" id="sysDate">--</div>
+                <div class="sys-clock"><span id="sysClock">--:--</span><span class="sys-sec" id="sysSec">:--</span></div>
+              </div>
+              <div class="sys-uptime" id="sysUptime">已运行 --</div>
+            </div>
+
+            <div class="stat-grid">
+              <div class="stat" style="--tint:#38bdf8">
+                <div class="stat-top"><span class="stat-label">处理器</span><span class="stat-value" id="cpuPct">--%</span></div>
+                <div class="stat-bar"><i id="cpuBar"></i></div>
+                <div class="stat-foot" id="cpuFoot">-- 核心</div>
+              </div>
+              <div class="stat" style="--tint:#a78bfa">
+                <div class="stat-top"><span class="stat-label">内存</span><span class="stat-value" id="memPct">--%</span></div>
+                <div class="stat-bar"><i id="memBar"></i></div>
+                <div class="stat-foot" id="memFoot">-- / -- GB</div>
+              </div>
+              <div class="stat" style="--tint:#fbbf24">
+                <div class="stat-top"><span class="stat-label">磁盘</span><span class="stat-value" id="diskPct">--%</span></div>
+                <div class="stat-bar"><i id="diskBar"></i></div>
+                <div class="stat-foot" id="diskFoot">-- / -- GB</div>
+              </div>
+              <div class="stat" style="--tint:#f472b6">
+                <div class="stat-top"><span class="stat-label">显卡</span><span class="stat-value" id="gpuPct">--%</span></div>
+                <div class="stat-bar"><i id="gpuBar"></i></div>
+                <div class="stat-foot" id="gpuFoot">--</div>
+              </div>
+              <div class="stat" style="--tint:#22d3ee">
+                <div class="stat-top"><span class="stat-label">网络</span><span class="stat-value net-value" id="netDown">↓ 0 KB/s</span></div>
+                <div class="stat-bar"><i id="netBar"></i></div>
+                <div class="stat-foot" id="netUp">↑ 0 KB/s</div>
+              </div>
+              <div class="stat" id="statBattery" style="--tint:#34d399">
+                <div class="stat-top"><span class="stat-label" id="batteryLabel">电池</span><span class="stat-value" id="batteryPct">--%</span></div>
+                <div class="stat-bar"><i id="batteryBar"></i></div>
+                <div class="stat-foot" id="batteryFoot">--</div>
+              </div>
+            </div>
+
+            <div class="sys-foot">
+              <span id="sysHost">WINDOWS</span>
+              <span class="sys-weather" id="sysWeather"><span class="weather-icon" id="weatherIcon">☁</span><span id="weatherText">天气获取中</span></span>
+              <span class="sys-brand">CITRUSTERM ISLAND</span>
+            </div>
+          </section>
+
+          <!-- notes -->
+          <section class="page page-notes" data-page="notes">
+            <div class="notes-layout">
+              <aside class="notes-side">
+                <div class="pane-head">
+                  <span>便签</span>
+                  <button class="mini-btn" id="noteAdd" title="新建便签" aria-label="新建便签">
+                    <svg class="icon"><use href="#i-plus" /></svg>
+                  </button>
+                </div>
+                <div class="notes-list" id="notesList"></div>
+              </aside>
+              <div class="note-editor" id="noteEditor">
+                <input class="note-title" id="noteTitle" placeholder="便签标题" maxlength="120" spellcheck="false" />
+                <textarea class="note-body" id="noteBody" placeholder="随手记点什么…&#10;&#10;Ctrl + S 立即保存" maxlength="20000" spellcheck="false"></textarea>
+                <div class="note-foot">
+                  <span id="noteTime">未保存</span>
+                  <button class="mini-btn danger" id="noteDelete" title="删除便签" aria-label="删除便签">
+                    <svg class="icon"><use href="#i-trash" /></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- todos -->
+          <section class="page page-todos" data-page="todos">
+            <div class="pane-head page-head">
+              <span>待办清单</span>
+              <span class="head-meta" id="todoMeta">0 项</span>
+            </div>
+            <form class="todo-add" id="todoForm" autocomplete="off">
+              <input id="todoInput" placeholder="添加一项待办，回车确认" maxlength="200" spellcheck="false" />
+              <button class="add-btn" type="submit" aria-label="添加待办">
+                <svg class="icon"><use href="#i-plus" /></svg>
+              </button>
+            </form>
+            <div class="todo-list" id="todoList"></div>
+            <div class="page-foot">
+              <span id="todoLeft">全部完成</span>
+              <button class="ghost-btn" id="todoClear">清除已完成</button>
+            </div>
+          </section>
+
+          <!-- clipboard -->
+          <section class="page page-clipboard" data-page="clipboard">
+            <div class="pane-head page-head">
+              <span>剪贴板历史</span>
+              <span class="head-meta" id="clipMeta">0 条</span>
+            </div>
+            <div class="clip-list" id="clipList"></div>
+            <div class="page-foot">
+              <span>点击任意条目即可复制</span>
+              <button class="ghost-btn" id="clipClear">清空历史</button>
+            </div>
+          </section>
+
+          <!-- apps -->
+          <section class="page page-apps" data-page="apps">
+            <div class="app-search">
+              <svg class="icon"><use href="#i-search" /></svg>
+              <input id="appSearch" placeholder="搜索应用，回车启动…" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="app-list" id="appList"></div>
+            <div class="page-foot">
+              <span id="appMeta">正在读取应用列表…</span>
+              <span>已安装应用</span>
+            </div>
+          </section>
+
+          <!-- focus -->
+          <section class="page page-focus" data-page="focus">
+            <div class="focus-top">
+              <div class="focus-ring" id="focusRing">
+                <svg viewBox="0 0 100 100">
+                  <circle class="ring-bg" cx="50" cy="50" r="44" />
+                  <circle class="ring-fg" id="focusCircle" cx="50" cy="50" r="44" />
+                </svg>
+                <div class="focus-center">
+                  <span class="focus-time" id="focusTime">25:00</span>
+                  <span class="focus-state" id="focusState">准备专注</span>
+                </div>
+              </div>
+              <div class="focus-side">
+                <div class="focus-modes">
+                  <button class="chip" data-focus="1500">专注 25</button>
+                  <button class="chip" data-focus="900">15 分钟</button>
+                  <button class="chip" data-focus="2700">45 分钟</button>
+                  <button class="chip" data-focus="300">休息 5</button>
+                </div>
+                <div class="focus-actions">
+                  <button class="primary-btn" id="focusToggle">
+                    <svg class="icon icon-play"><use href="#i-play" /></svg>
+                    <svg class="icon icon-pause"><use href="#i-pause" /></svg>
+                    <span id="focusToggleText">开始</span>
+                  </button>
+                  <button class="ghost-btn icon-only" id="focusReset" title="重置计时" aria-label="重置计时">
+                    <svg class="icon"><use href="#i-refresh" /></svg>
+                  </button>
+                </div>
+                <p class="focus-tip">专注时顶部胶囊会直接显示剩余时间。<br />结束时发送系统通知，不打扰当前工作。</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- settings -->
+          <section class="page page-settings" data-page="settings">
+            <div class="settings-grid">
+              <div class="settings-col">
+                <div class="group-title">通用</div>
+                <label class="switch-row">
+                  <span class="switch-text"><b>开机自动启动</b><i>登录系统后自动运行</i></span>
+                  <input type="checkbox" data-setting="autoStart" />
+                  <span class="switch"></span>
+                </label>
+                <label class="switch-row">
+                  <span class="switch-text"><b>全屏时自动隐藏</b><i id="fullscreenHint">游戏、视频全屏时自动让位</i></span>
+                  <input type="checkbox" data-setting="fullscreenHide" />
+                  <span class="switch"></span>
+                </label>
+                <label class="switch-row">
+                  <span class="switch-text"><b>滚轮调节音量</b><i>鼠标悬停胶囊时滚动滚轮</i></span>
+                  <input type="checkbox" data-setting="wheelVolume" />
+                  <span class="switch"></span>
+                </label>
+
+                <div class="group-title" data-i18n="settings.language">语言</div>
+                <div class="lang-row" id="langRow" role="group" aria-label="语言">
+                  <button class="lang-pill" type="button" data-lang="auto" data-i18n="settings.languageAuto">自动</button>
+                  <button class="lang-pill" type="button" data-lang="zh-CN">简中</button>
+                  <button class="lang-pill" type="button" data-lang="zh-TW">繁中</button>
+                  <button class="lang-pill" type="button" data-lang="en">EN</button>
+                  <button class="lang-pill" type="button" data-lang="ja">日本語</button>
+                </div>
+                <div class="lang-hint" data-i18n="settings.languageHint">切换后立即生效</div>
+
+                <div class="group-title">主题色</div>
+                <div class="accent-row" id="accentRow">
+                  <button class="accent-dot auto" data-accent="auto" title="跟随封面"><span>A</span></button>
+                  <button class="accent-dot" data-accent="cyan" style="--dot:#22d3ee" title="青色"></button>
+                  <button class="accent-dot" data-accent="violet" style="--dot:#a78bfa" title="紫色"></button>
+                  <button class="accent-dot" data-accent="emerald" style="--dot:#34d399" title="绿色"></button>
+                  <button class="accent-dot" data-accent="amber" style="--dot:#fbbf24" title="琥珀"></button>
+                  <button class="accent-dot" data-accent="rose" style="--dot:#fb7185" title="玫红"></button>
+                </div>
+              </div>
+
+              <div class="settings-col">
+                <div class="group-title">模块</div>
+                <label class="switch-row">
+                  <span class="switch-text"><b>显示歌词</b><i>自动匹配 QQ 音乐 / LRCLIB 歌词</i></span>
+                  <input type="checkbox" data-setting="lyrics" />
+                  <span class="switch"></span>
+                </label>
+                <label class="switch-row">
+                  <span class="switch-text"><b>显示天气</b><i>在系统页显示实时天气</i></span>
+                  <input type="checkbox" data-setting="weather" />
+                  <span class="switch"></span>
+                </label>
+                <label class="switch-row">
+                  <span class="switch-text"><b>记录剪贴板</b><i>保留最近 30 条文本</i></span>
+                  <input type="checkbox" data-setting="clipboardHistory" />
+                  <span class="switch"></span>
+                </label>
+                <label class="switch-row">
+                  <span class="switch-text"><b>电量提醒</b><i>低电量与 80% 充电提醒</i></span>
+                  <input type="checkbox" data-setting="batteryAlerts" />
+                  <span class="switch"></span>
+                </label>
+
+                <div class="group-title">工具</div>
+                <div class="settings-actions">
+                  <button class="ghost-btn" id="settingsCenter">
+                    <svg class="icon"><use href="#i-pin" /></svg>重新居中
+                  </button>
+                  <button class="ghost-btn" id="settingsFolder">
+                    <svg class="icon"><use href="#i-folder" /></svg>数据文件夹
+                  </button>
+                </div>
+                <div class="settings-about">
+                  <span>灵动岛 <b id="settingsVersion">v1.2</b></span>
+                  <span>Alt+Shift+D 隐藏 · Alt+Shift+N 便签</span>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="island-toast" id="toast">已保存</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="preview-note">浏览器预览模式 · 在桌面应用中运行可连接真实媒体与系统状态</div>
+
+  <script src="i18n.js"></script>
+  <script src="mock.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

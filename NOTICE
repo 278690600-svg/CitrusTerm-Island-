@@ -1,0 +1,24 @@
+CitrusTerm Island (灵动岛)
+Copyright 2026 The Dynamic Island Authors
+
+This product is licensed under the Apache License, Version 2.0.
+See the LICENSE file for the full license text.
+
+Third-party software
+--------------------
+
+This product includes Electron (https://www.electronjs.org/),
+Copyright Electron contributors and GitHub Inc., licensed under the MIT License.
+
+This product includes Node.js (https://nodejs.org/),
+Copyright Node.js contributors, licensed under the MIT License.
+
+Third-party services
+--------------------
+
+The application can optionally request data from the following services.
+They are not distributed with this project, and their terms and privacy
+policies apply to those requests:
+
+- wttr.in — weather data
+- QQ Music and LRCLIB — lyric search
