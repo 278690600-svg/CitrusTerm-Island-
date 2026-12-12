@@ -102,6 +102,8 @@ git push origin v1.3.0
 5. 在发布任务中下载全部产物。
 6. 检查 `docs/release-notes-${tag}.md` 是否存在，用它作为 Release 正文，
    并附上所有安装包和校验和文件。
+7. 使用 `gh release edit` 再次写入 Release 标题和版本说明；即使同一标签下
+   已经手动创建过 Release，也会被统一为正式内容。
 
 `v1.3.0` 预计包含：
 

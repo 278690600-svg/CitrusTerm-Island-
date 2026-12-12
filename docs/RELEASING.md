@@ -110,6 +110,8 @@ The **Release** workflow:
 5. Downloads all artifacts in the release job.
 6. Verifies that `docs/release-notes-${tag}.md` exists and publishes it as the
    release body, together with every package and checksum file.
+7. Re-applies the release title and curated notes with `gh release edit`, so a
+   release created manually for the same tag is normalized too.
 
 Expected release assets for `v1.3.0`:
 

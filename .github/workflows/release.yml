@@ -112,3 +112,11 @@ jobs:
           name: 灵动岛 · CitrusTerm Island ${{ github.ref_name }}
           files: release/*
           body_path: docs/release-notes-${{ github.ref_name }}.md
+
+      - name: Ensure release title and notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release edit "${GITHUB_REF_NAME}" \
+            --title "灵动岛 · CitrusTerm Island ${GITHUB_REF_NAME}" \
+            --notes-file "docs/release-notes-${GITHUB_REF_NAME}.md"
