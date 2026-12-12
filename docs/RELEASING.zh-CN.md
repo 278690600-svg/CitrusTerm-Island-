@@ -131,7 +131,8 @@ git push origin v1.3.0
 ## 5. 手动发布备用方案
 
 在对应平台完成打包后，用 GitHub CLI 创建 Release 并上传文件。GitHub CLI 是
-可选的；也可以直接在浏览器中从 Release 页面上传这些文件。
+可选的；也可以直接在浏览器中从 Release 页面上传这些文件。`dist:*` 脚本已传入
+`--publish never`，只有发布工作流中的 `Publish GitHub release` 任务会上传附件。
 
 ```bash
 gh release create v1.3.0 \

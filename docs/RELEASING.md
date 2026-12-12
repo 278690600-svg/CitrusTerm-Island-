@@ -141,6 +141,8 @@ git push origin v1.3.0
 
 Build on each platform, then create a release and upload the files. GitHub CLI
 is optional; the same assets can be uploaded from the release page in a browser.
+The `dist:*` scripts pass `--publish never`, so only the release workflow's
+`Publish GitHub release` job uploads assets.
 
 ```bash
 gh release create v1.3.0 \
