@@ -284,6 +284,10 @@
       dragStart: () => {},
       dragMove: () => {},
       dragEnd: () => {},
+      doubaoStatus: async () => ({ supported: true, running: true }),
+      doubaoVoice: async () => ({ ok: true, mode: 'hold', action: 'down' }),
+      suspendShortcuts: async () => true,
+      resumeShortcuts: async () => true,
       mediaCommand: async (action, position) => {
         if (action === 'toggle') {
           if (playing) {

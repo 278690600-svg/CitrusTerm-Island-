@@ -4,6 +4,23 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Windows: long-press the compact island to trigger Doubao voice input through
+  Doubao's own configurable shortcut. Choose hold-to-talk or press-once mode,
+  set the 0.6–1.5 second threshold, record or test the shortcut in Settings, and
+  optionally bring Doubao to the foreground first.
+- Doubao voice HUD with an arming ring, listening state, and clear errors when
+  Doubao is not running or the shortcut cannot be sent.
+- Documentation for the new Windows-only feature in all four READMEs.
+
+### Changed
+
+- Doubao voice controls are disabled with a Windows-only note on Linux and
+  macOS.
+
 ## [1.3.0] - 2026-12-10
 
 ### Added

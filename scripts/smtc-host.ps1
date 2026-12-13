@@ -152,6 +152,100 @@ public static class IslandShell
         return hr == 0 && (state == 2 || state == 3 || state == 4);
     }
 }
+
+public static class IslandKeys
+{
+    [StructLayout(LayoutKind.Sequential)]
+    private struct INPUT
+    {
+        public int type;
+        public InputUnion u;
+    }
+
+    [StructLayout(LayoutKind.Explicit)]
+    private struct InputUnion
+    {
+        [FieldOffset(0)] public MOUSEINPUT mi;
+        [FieldOffset(0)] public KEYBDINPUT ki;
+        [FieldOffset(0)] public HARDWAREINPUT hi;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MOUSEINPUT
+    {
+        public int dx;
+        public int dy;
+        public uint mouseData;
+        public uint dwFlags;
+        public uint time;
+        public IntPtr dwExtraInfo;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct KEYBDINPUT
+    {
+        public ushort wVk;
+        public ushort wScan;
+        public uint dwFlags;
+        public uint time;
+        public IntPtr dwExtraInfo;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct HARDWAREINPUT
+    {
+        public uint uMsg;
+        public ushort wParamL;
+        public ushort wParamH;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
+
+    [DllImport("user32.dll")]
+    private static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
+
+    public static int LastSendInputError = 0;
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern void SwitchToThisWindow(IntPtr hWnd, bool fAltTab);
+
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+    public static bool Key(int vk, bool down, bool extended)
+    {
+        INPUT input = new INPUT();
+        input.type = 1;
+        input.u.ki.wVk = (ushort)vk;
+        input.u.ki.wScan = 0;
+        input.u.ki.dwFlags = (uint)((down ? 0 : 2) | (extended ? 1 : 0));
+        input.u.ki.time = 0;
+        input.u.ki.dwExtraInfo = IntPtr.Zero;
+        INPUT[] inputs = new INPUT[] { input };
+        if (SendInput(1, inputs, Marshal.SizeOf(typeof(INPUT))) == 1)
+        {
+            LastSendInputError = 0;
+            return true;
+        }
+        LastSendInputError = Marshal.GetLastWin32Error();
+        // Fallback for hosts where SendInput is blocked but legacy injection works.
+        keybd_event((byte)vk, 0, input.u.ki.dwFlags, UIntPtr.Zero);
+        return true;
+    }
+
+    public static bool Activate(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero) return false;
+        ShowWindow(hwnd, 9);
+        if (SetForegroundWindow(hwnd)) return true;
+        SwitchToThisWindow(hwnd, true);
+        return true;
+    }
+}
 '@
     $hostToolsReady = $true
 } catch {
@@ -352,6 +446,37 @@ while ($true) {
             if (-not $hostToolsReady) { throw "audio module unavailable" }
             $info = [IslandAudio]::ToggleMute()
             $response = @{ volume = $info.Volume; muted = $info.Muted }
+        } elseif (@("keydown", "keyup", "keypress") -contains $action) {
+            if (-not $hostToolsReady) { throw "key module unavailable" }
+            $keys = @($request.keys)
+            if ($keys.Count -eq 0) { throw "no keys" }
+            $failed = $false
+            if ($action -ne "keyup") {
+                foreach ($key in $keys) {
+                    if (-not [IslandKeys]::Key([int]$key.vk, $true, [bool]$key.extended)) { $failed = $true }
+                }
+            }
+            if ($action -ne "keydown") {
+                for ($i = $keys.Count - 1; $i -ge 0; $i--) {
+                    if (-not [IslandKeys]::Key([int]$keys[$i].vk, $false, [bool]$keys[$i].extended)) { $failed = $true }
+                }
+            }
+            $response = @{ ok = (-not $failed); sendInputError = [IslandKeys]::LastSendInputError }
+        } elseif ($action -eq "activate") {
+            if (-not $hostToolsReady) { throw "key module unavailable" }
+            $procName = [string]$request.process
+            $running = @(Get-Process -Name $procName -ErrorAction SilentlyContinue)
+            if ($running.Count -eq 0) {
+                $response = @{ ok = $false; error = "not-running" }
+            } else {
+                $target = $running | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+                if ($null -eq $target) {
+                    $response = @{ ok = $false; error = "no-window" }
+                } else {
+                    $activated = [IslandKeys]::Activate($target.MainWindowHandle)
+                    $response = @{ ok = $activated; pid = $target.Id }
+                }
+            }
         } else {
             $session = $manager.GetCurrentSession()
             $state = Get-MediaState -Session $session -WantArt $wantArt

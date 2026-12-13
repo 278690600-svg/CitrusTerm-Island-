@@ -86,6 +86,25 @@ can always change it later in **Settings → Language**.
 - Global shortcuts: `Alt + Shift + D` to show / hide, `Alt + Shift + N` to open
   notes.
 
+### Doubao voice (Windows, experimental)
+
+When the Doubao desktop client is running, hold the compact island for the
+configured time (1 second by default) to start Doubao's voice input. The island
+replays the shortcut you record in **Settings → Doubao voice**, so it works with
+different Doubao versions instead of hardcoding one key combination.
+
+- Set the same shortcut as Doubao's voice input, then click the shortcut button
+  and press it. `Alt + Shift + D` and `Alt + Shift + N` are reserved for the
+  island.
+- Choose **Hold to talk** if Doubao listens only while the shortcut is held, or
+  **Press once** if one press starts and stops listening. Try the other mode if
+  voice input does not start.
+- Enable **Focus Doubao first** when Doubao only responds while it is the active
+  window. Some versions require this.
+- **Test** sends the configured shortcut once without holding the island.
+- If Doubao runs as administrator, Windows may block synthetic key presses from
+  an unelevated CitrusTerm Island. Run both with the same privileges.
+
 ## Languages
 
 The app ships with four UI languages:
@@ -120,6 +139,7 @@ Translation strings live in [`src/i18n.js`](src/i18n.js). See
 | Hide in fullscreen | Yes | X11 only | Not available |
 | App search | Start menu `.lnk` | `.desktop` files | `.app` bundles |
 | Launch at login | Registry | XDG autostart | Login item |
+| Doubao voice (experimental) | Yes | Not available | Not available |
 
 Linux packages use common desktop tools; install `playerctl` for media integration
 and `pulseaudio-utils` or `pipewire-pulse` for volume keys. Fullscreen detection

@@ -28,6 +28,11 @@ contextBridge.exposeInMainWorld('islandAPI', {
   getAutoStart: () => ipcRenderer.invoke('autostart:get'),
   setAutoStart: (enabled) => ipcRenderer.invoke('autostart:set', !!enabled),
 
+  doubaoStatus: () => ipcRenderer.invoke('doubao:status'),
+  doubaoVoice: (payload) => ipcRenderer.invoke('doubao:voice', payload),
+  suspendShortcuts: () => ipcRenderer.invoke('shortcuts:suspend'),
+  resumeShortcuts: () => ipcRenderer.invoke('shortcuts:resume'),
+
   getData: () => ipcRenderer.invoke('data:get'),
   saveData: (payload) => ipcRenderer.invoke('data:save', payload),
 

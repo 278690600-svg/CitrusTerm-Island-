@@ -18,7 +18,7 @@ const {
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
-const { spawn, execFile } = require('node:child_process');
+const { spawn, execFile, execFileSync } = require('node:child_process');
 const { LANG_CODES, normalize: normalizeLanguage, translate } = require('./src/i18n.js');
 const native = require('./src/platform.js');
 
@@ -46,6 +46,11 @@ const DEFAULT_SETTINGS = {
   accent: 'auto',
   language: 'auto',
   windowPos: null,
+  doubaoVoice: false,
+  doubaoShortcut: 'Alt+D',
+  doubaoMode: 'hold',
+  doubaoHoldMs: 1000,
+  doubaoFocus: false,
 };
 
 let win = null;
@@ -334,7 +339,7 @@ function ensureHost() {
 function smtcRequest(action, options = {}) {
   const proc = ensureHost();
   const id = ++hostSeq;
-  const { position = 0, wantArt = false, timeout = 8000 } = options;
+  const { position = 0, wantArt = false, timeout = 8000, keys = null, processName = null } = options;
 
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
@@ -352,7 +357,10 @@ function smtcRequest(action, options = {}) {
     hostPending.set(id, { resolve, reject, timer });
 
     try {
-      proc.stdin.write(JSON.stringify({ id, action, position, wantArt }) + '\n');
+      const payload = { id, action, position, wantArt };
+      if (Array.isArray(keys)) payload.keys = keys;
+      if (processName) payload.process = processName;
+      proc.stdin.write(JSON.stringify(payload) + '\n');
     } catch (err) {
       clearTimeout(timer);
       hostPending.delete(id);
@@ -373,6 +381,225 @@ function stopHost() {
   try {
     proc.kill();
   } catch {}
+}
+
+/* ------------------------------------------------------------------ */
+/* Doubao voice bridge                                                 */
+/* ------------------------------------------------------------------ */
+
+const DOUBAO_PROCESS = 'Doubao.exe';
+const DOUBAO_PROCESS_NAME = 'Doubao';
+
+const VK_KEYS = {
+  space: 0x20,
+  tab: 0x09,
+  enter: 0x0d,
+  return: 0x0d,
+  esc: 0x1b,
+  escape: 0x1b,
+  backspace: 0x08,
+  delete: 0x2e,
+  del: 0x2e,
+  insert: 0x2d,
+  ins: 0x2d,
+  home: 0x24,
+  end: 0x23,
+  pageup: 0x21,
+  pagedown: 0x22,
+  up: 0x26,
+  down: 0x28,
+  left: 0x25,
+  right: 0x27,
+  ';': 0xba,
+  '=': 0xbb,
+  plus: 0xbb,
+  ',': 0xbc,
+  '-': 0xbd,
+  '.': 0xbe,
+  '/': 0xbf,
+  '`': 0xc0,
+  '[': 0xdb,
+  '\\': 0xdc,
+  ']': 0xdd,
+  "'": 0xde,
+  altgr: 0xa5,
+  ralt: 0xa5,
+};
+
+const VK_EXTENDED = new Set([0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2d, 0x2e]);
+
+function keyInfo(name) {
+  if (typeof name !== 'string') return null;
+  const raw = name.trim();
+  if (!raw) return null;
+  if (/^[A-Za-z]$/.test(raw)) return { vk: raw.toUpperCase().charCodeAt(0), extended: false };
+  if (/^[0-9]$/.test(raw)) return { vk: 0x30 + Number(raw), extended: false };
+  const fn = /^F([1-9]|1[0-9]|2[0-4])$/i.exec(raw);
+  if (fn) return { vk: 0x70 + Number(fn[1]) - 1, extended: false };
+  const vk = VK_KEYS[raw.toLowerCase()];
+  if (!vk) return null;
+  return { vk, extended: VK_EXTENDED.has(vk) };
+}
+
+function parseAccelerator(value) {
+  if (typeof value !== 'string' || !value.trim() || value.length > 64) return null;
+  const parts = value.split('+').map((part) => part.trim()).filter(Boolean);
+  if (!parts.length || parts.length > 5) return null;
+
+  const mods = [];
+  let key = null;
+  for (const part of parts) {
+    const lower = part.toLowerCase();
+    if (lower === 'ctrl' || lower === 'control') {
+      if (mods.some((mod) => mod.vk === 0x11)) return null;
+      mods.push({ vk: 0x11, extended: false });
+    } else if (lower === 'alt') {
+      if (mods.some((mod) => mod.vk === 0x12)) return null;
+      mods.push({ vk: 0x12, extended: false });
+    } else if (lower === 'shift') {
+      if (mods.some((mod) => mod.vk === 0x10)) return null;
+      mods.push({ vk: 0x10, extended: false });
+    } else if (lower === 'win' || lower === 'super' || lower === 'meta') {
+      if (mods.some((mod) => mod.vk === 0x5b)) return null;
+      mods.push({ vk: 0x5b, extended: true });
+    } else {
+      if (key) return null;
+      key = keyInfo(part);
+      if (!key) return null;
+    }
+  }
+  if (!key) return null;
+  if (key.vk === 0xa5 && mods.length) return null;
+  return { mods, key };
+}
+
+function acceleratorKeys(parsed) {
+  return [...parsed.mods, parsed.key].map((key) => ({ vk: key.vk, extended: !!key.extended }));
+}
+
+function normalizeAcceleratorText(value) {
+  return String(value || '').replace(/\s+/g, '').toUpperCase();
+}
+
+function isReservedAccelerator(value) {
+  const text = normalizeAcceleratorText(value);
+  return text === 'ALT+SHIFT+D' || text === 'ALT+SHIFT+N';
+}
+
+let doubaoCache = { value: false, at: 0 };
+let voiceHeld = null;
+let voiceQueue = Promise.resolve();
+
+function doubaoRunning(force = false) {
+  if (!IS_WIN) return Promise.resolve(false);
+  if (!force && Date.now() - doubaoCache.at < 1500) return Promise.resolve(doubaoCache.value);
+  return new Promise((resolve) => {
+    execFile(
+      'tasklist.exe',
+      ['/FI', `IMAGENAME eq ${DOUBAO_PROCESS}`, '/NH'],
+      { windowsHide: true, timeout: 2500 },
+      (err, stdout) => {
+        const value = !err && /doubao\.exe/i.test(String(stdout || ''));
+        doubaoCache = { value, at: Date.now() };
+        resolve(value);
+      },
+    );
+  });
+}
+
+function queueVoiceJob(job) {
+  const run = voiceQueue.then(job, job);
+  voiceQueue = run.catch(() => {});
+  return run;
+}
+
+async function releaseHeldVoice() {
+  const keys = voiceHeld;
+  voiceHeld = null;
+  if (!keys) return;
+  try {
+    await smtcRequest('keyup', { keys, timeout: 2500 });
+  } catch {}
+}
+
+function releaseHeldVoiceSync() {
+  const keys = voiceHeld;
+  voiceHeld = null;
+  if (!keys || !IS_WIN) return;
+  const statements = [
+    "$sig='[DllImport(\"user32.dll\")] public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, System.UIntPtr dwExtraInfo);'",
+    '$k=Add-Type -MemberDefinition $sig -Name IslandRelease -Namespace Island -PassThru',
+  ];
+  for (const key of [...keys].reverse()) {
+    const flags = 2 | (key.extended ? 1 : 0);
+    statements.push(`$k::keybd_event(${key.vk},0,${flags},[System.UIntPtr]::Zero)`);
+  }
+  try {
+    execFileSync(
+      PS_EXE,
+      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', statements.join('; ')],
+      { windowsHide: true, timeout: 4000, stdio: 'ignore' },
+    );
+  } catch {}
+}
+
+async function handleDoubaoVoice(payload = {}) {
+  if (!IS_WIN) return { ok: false, error: 'unsupported' };
+  const phase = payload.phase === 'stop' ? 'stop' : payload.phase === 'test' ? 'test' : 'start';
+
+  if (phase === 'stop') {
+    if (!voiceHeld) return { ok: true, released: false };
+    const keys = voiceHeld;
+    voiceHeld = null;
+    try {
+      await smtcRequest('keyup', { keys, timeout: 2500 });
+      return { ok: true, released: true };
+    } catch (err) {
+      return { ok: false, error: 'send-failed', detail: err.message };
+    }
+  }
+
+  if (phase === 'start' && !settings().doubaoVoice) return { ok: false, error: 'disabled' };
+  if (!(await doubaoRunning(true))) return { ok: false, error: 'not-running' };
+
+  const parsed = parseAccelerator(settings().doubaoShortcut || 'Alt+D');
+  if (!parsed) return { ok: false, error: 'bad-shortcut' };
+  if (isReservedAccelerator(settings().doubaoShortcut)) return { ok: false, error: 'reserved' };
+
+  await releaseHeldVoice();
+
+  const mode = settings().doubaoMode === 'tap' ? 'tap' : 'hold';
+  const keys = acceleratorKeys(parsed);
+  try {
+    if (settings().doubaoFocus) {
+      const focus = await smtcRequest('activate', { processName: DOUBAO_PROCESS_NAME, timeout: 2500 });
+      if (!focus || !focus.ok) {
+        return { ok: false, error: focus && focus.error === 'not-running' ? 'not-running' : 'focus-failed' };
+      }
+      await new Promise((resolve) => setTimeout(resolve, 160));
+    }
+    if (phase === 'test' || mode === 'tap') {
+      try {
+        await smtcRequest('keypress', { keys, timeout: 2500 });
+      } catch (err) {
+        try {
+          await smtcRequest('keyup', { keys, timeout: 1500 });
+        } catch {}
+        throw err;
+      }
+      return { ok: true, mode, action: 'press' };
+    }
+    voiceHeld = keys;
+    try {
+      await smtcRequest('keydown', { keys, timeout: 2500 });
+    } catch (err) {
+      await releaseHeldVoice();
+      throw err;
+    }
+    return { ok: true, mode, action: 'down' };
+  } catch (err) {
+    return { ok: false, error: 'send-failed', detail: err.message };
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -1307,7 +1534,21 @@ function registerIpc() {
   ipcMain.handle('settings:get', () => settings());
 
   ipcMain.handle('settings:set', async (_event, patch = {}) => {
-    const allowed = ['fullscreenHide', 'lyrics', 'weather', 'clipboardHistory', 'batteryAlerts', 'wheelVolume', 'accent', 'language'];
+    const allowed = [
+      'fullscreenHide',
+      'lyrics',
+      'weather',
+      'clipboardHistory',
+      'batteryAlerts',
+      'wheelVolume',
+      'accent',
+      'language',
+      'doubaoVoice',
+      'doubaoShortcut',
+      'doubaoMode',
+      'doubaoHoldMs',
+      'doubaoFocus',
+    ];
     const next = {};
     for (const key of allowed) {
       if (Object.prototype.hasOwnProperty.call(patch, key)) next[key] = patch[key];
@@ -1316,8 +1557,33 @@ function registerIpc() {
       const value = next.language;
       if (value !== 'auto' && !LANG_CODES.includes(value)) delete next.language;
     }
+    if (Object.prototype.hasOwnProperty.call(next, 'doubaoVoice')) {
+      next.doubaoVoice = !!next.doubaoVoice;
+    }
+    if (Object.prototype.hasOwnProperty.call(next, 'doubaoFocus')) {
+      next.doubaoFocus = !!next.doubaoFocus;
+    }
+    if (Object.prototype.hasOwnProperty.call(next, 'doubaoShortcut')) {
+      const value = String(next.doubaoShortcut || '').trim();
+      if (!parseAccelerator(value) || isReservedAccelerator(value)) delete next.doubaoShortcut;
+      else next.doubaoShortcut = value;
+    }
+    if (Object.prototype.hasOwnProperty.call(next, 'doubaoMode')) {
+      if (!['hold', 'tap'].includes(next.doubaoMode)) delete next.doubaoMode;
+    }
+    if (Object.prototype.hasOwnProperty.call(next, 'doubaoHoldMs')) {
+      const value = Number(next.doubaoHoldMs);
+      if (!Number.isFinite(value)) delete next.doubaoHoldMs;
+      else next.doubaoHoldMs = Math.max(600, Math.min(1500, Math.round(value / 100) * 100));
+    }
     if (Object.prototype.hasOwnProperty.call(patch, 'autoStart')) {
       applyAutoStart(!!patch.autoStart);
+    }
+    if (
+      voiceHeld &&
+      (next.doubaoVoice === false || next.doubaoShortcut || next.doubaoMode === 'tap')
+    ) {
+      await releaseHeldVoice();
     }
     const merged = writeSettings(next);
 
@@ -1334,6 +1600,25 @@ function registerIpc() {
     }
 
     return merged;
+  });
+
+  ipcMain.handle('doubao:status', async () => {
+    if (!IS_WIN) return { supported: false, running: false };
+    return { supported: true, running: await doubaoRunning(true) };
+  });
+
+  ipcMain.handle('doubao:voice', (_event, payload = {}) =>
+    queueVoiceJob(() => handleDoubaoVoice(payload)),
+  );
+
+  ipcMain.handle('shortcuts:suspend', () => {
+    globalShortcut.unregisterAll();
+    return true;
+  });
+
+  ipcMain.handle('shortcuts:resume', () => {
+    registerAppShortcuts();
+    return true;
   });
 
   ipcMain.handle('autostart:get', () => autoStartEnabled());
@@ -1473,6 +1758,15 @@ function registerIpc() {
 /* lifecycle                                                           */
 /* ------------------------------------------------------------------ */
 
+function registerAppShortcuts() {
+  globalShortcut.unregisterAll();
+  const hotkeyD = globalShortcut.register('Alt+Shift+D', toggleIsland);
+  if (!hotkeyD) console.error('[shortcut] failed to register Alt+Shift+D');
+  const hotkeyN = globalShortcut.register('Alt+Shift+N', openNotes);
+  if (!hotkeyN) console.error('[shortcut] failed to register Alt+Shift+N');
+  return hotkeyD && hotkeyN;
+}
+
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
@@ -1492,10 +1786,7 @@ if (!gotLock) {
     startLinuxClickThrough();
     createTray();
 
-    const hotkeyD = globalShortcut.register('Alt+Shift+D', toggleIsland);
-    if (!hotkeyD) console.error('[shortcut] failed to register Alt+Shift+D');
-    const hotkeyN = globalShortcut.register('Alt+Shift+N', openNotes);
-    if (!hotkeyN) console.error('[shortcut] failed to register Alt+Shift+N');
+    registerAppShortcuts();
 
     screen.on('display-metrics-changed', () => placeWindow());
     screen.on('display-added', () => placeWindow());
@@ -1536,6 +1827,7 @@ if (!gotLock) {
     clearTimeout(gpuTimer);
     clearTimeout(storeTimer);
     saveStoreNow();
+    releaseHeldVoiceSync();
     globalShortcut.unregisterAll();
     stopHost();
   });

@@ -141,6 +141,13 @@
           <span class="compact-clock" id="hoverClock">--:--</span>
           <div class="eq eq-sm" aria-hidden="true"><i></i><i></i><i></i></div>
         </div>
+        <div class="voice-hud" id="voiceHud" role="status" aria-live="polite">
+          <svg class="voice-ring" viewBox="0 0 40 40" aria-hidden="true">
+            <circle class="voice-ring-track" cx="20" cy="20" r="16"></circle>
+            <circle class="voice-ring-fill" cx="20" cy="20" r="16"></circle>
+          </svg>
+          <span class="voice-hud-text" id="voiceHudText">继续按住…</span>
+        </div>
         <div class="volume-toast" id="volumeToast">
           <svg class="icon"><use href="#i-volume" /></svg>
           <div class="vt-main">
@@ -503,6 +510,45 @@
                   <input type="checkbox" data-setting="batteryAlerts" />
                   <span class="switch"></span>
                 </label>
+
+                <div class="doubao-wrap" id="doubaoWrap">
+                  <div class="group-title" data-i18n="settings.doubao">豆包语音</div>
+                  <label class="switch-row">
+                    <span class="switch-text">
+                      <b data-i18n="settings.doubaoEnable">长按胶囊唤醒</b>
+                      <i data-i18n="settings.doubaoEnableHint">豆包客户端运行时生效</i>
+                      <i class="doubao-status" id="doubaoState" data-state="unknown">检测中…</i>
+                    </span>
+                    <input type="checkbox" data-setting="doubaoVoice" aria-controls="doubaoDetails" />
+                    <span class="switch"></span>
+                  </label>
+                  <div class="doubao-details" id="doubaoDetails">
+                    <div class="setting-line">
+                      <span class="setting-label" data-i18n="settings.doubaoShortcut">快捷键</span>
+                      <button class="key-btn" id="doubaoShortcutBtn" type="button">Alt+D</button>
+                    </div>
+                    <div class="setting-line">
+                      <span class="setting-label" data-i18n="settings.doubaoMode">方式</span>
+                      <div class="seg-row" id="doubaoModeRow">
+                        <button class="seg-pill" type="button" data-voice-mode="hold" data-i18n="settings.doubaoModeHold">按住说话</button>
+                        <button class="seg-pill" type="button" data-voice-mode="tap" data-i18n="settings.doubaoModeTap">按一下</button>
+                      </div>
+                    </div>
+                    <div class="setting-line">
+                      <span class="setting-label" data-i18n="settings.doubaoHold">长按</span>
+                      <input class="mini-range" id="doubaoHoldMs" type="range" min="600" max="1500" step="100" value="1000" />
+                      <span class="setting-value" id="doubaoHoldMsValue">1.0s</span>
+                    </div>
+                    <div class="setting-line">
+                      <label class="mini-check">
+                        <input type="checkbox" data-setting="doubaoFocus" />
+                        <span data-i18n="settings.doubaoFocus">先切换到豆包</span>
+                      </label>
+                      <button class="ghost-btn tiny" id="doubaoTestBtn" type="button" data-i18n="settings.doubaoTest">测试</button>
+                    </div>
+                    <div class="lang-hint" data-i18n="settings.doubaoHint">确认豆包语音快捷键后，在上方录制</div>
+                  </div>
+                </div>
 
                 <div class="group-title">工具</div>
                 <div class="settings-actions">

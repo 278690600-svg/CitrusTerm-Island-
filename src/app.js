@@ -133,6 +133,16 @@
     fullscreenHint: $('fullscreenHint'),
     accentRow: $('accentRow'),
     toast: $('toast'),
+    voiceHud: $('voiceHud'),
+    voiceHudText: $('voiceHudText'),
+    doubaoWrap: $('doubaoWrap'),
+    doubaoShortcutBtn: $('doubaoShortcutBtn'),
+    doubaoModeRow: $('doubaoModeRow'),
+    doubaoHoldMs: $('doubaoHoldMs'),
+    doubaoHoldMsValue: $('doubaoHoldMsValue'),
+    doubaoFocus: document.querySelector('[data-setting="doubaoFocus"]'),
+    doubaoTestBtn: $('doubaoTestBtn'),
+    doubaoState: $('doubaoState'),
   };
 
   const GB = 1024 ** 3;
@@ -170,6 +180,11 @@
     wheelVolume: true,
     accent: 'auto',
     language: 'auto',
+    doubaoVoice: false,
+    doubaoShortcut: 'Alt+D',
+    doubaoMode: 'hold',
+    doubaoHoldMs: 1000,
+    doubaoFocus: false,
   };
   const FOCUS_CIRCUMFERENCE = 2 * Math.PI * 44;
 
@@ -202,6 +217,14 @@
   let settings = { ...DEFAULT_SETTINGS };
   let autoAccentColor = null;
   let currentArtUrl = null;
+
+  let doubaoRuntime = { supported: appPlatform === 'win32', running: false, known: false, at: 0 };
+  let doubaoStatusPromise = null;
+  let voiceSession = null;
+  let voiceHideTimer = null;
+  let voiceClickGuard = false;
+  let shortcutRecording = false;
+  let shortcutsSuspended = false;
 
   let lyrics = null;
   let lyricsKey = '';
@@ -368,6 +391,7 @@
     'timeCur', 'timeDur', 'volumeToastText', 'volPct', 'lyricPeekText',
     'lyricsTitle', 'lyricsArtist', 'lyricsSource', 'lyricsList',
     'headLabel', 'sysDate', 'sysClock', 'sysSec', 'sysUptime', 'sysHost', 'weatherIcon', 'weatherText',
+    'voiceHudText', 'doubaoHoldMsValue', 'doubaoState',
     'cpuPct', 'cpuFoot', 'memPct', 'memFoot', 'diskPct', 'diskFoot', 'gpuPct', 'gpuFoot',
     'netDown', 'netUp', 'batteryLabel', 'batteryPct', 'batteryFoot',
     'notesList', 'noteTitle', 'noteBody', 'noteTime',
@@ -856,6 +880,12 @@
     if (currentPage === 'clipboard') renderClipboard();
     if (currentPage === 'apps') loadApps();
     if (currentPage === 'focus') updateFocusUI();
+    if (currentPage === 'settings') {
+      updateDoubaoUI();
+      refreshDoubaoStatus(true);
+    } else if (shortcutRecording) {
+      stopShortcutRecording();
+    }
     if (currentPage === 'media') refreshVolume();
     if (currentPage === 'lyrics') {
       renderLyrics();
@@ -960,6 +990,7 @@
     clearTimeout(collapseTimer);
     clearTimeout(peekTimer);
     if (mode === 'idle') setMode('hover');
+    if (settings.doubaoVoice && appPlatform === 'win32') refreshDoubaoStatus(false);
   }
 
   function collapseDelayForPage() {
@@ -988,7 +1019,7 @@
   }
 
   window.addEventListener('mousemove', (event) => {
-    if (dragging) return;
+    if (dragging || voiceSession) return;
     const over = isOverIsland(event.clientX, event.clientY);
     syncIgnore(!over);
 
@@ -1006,7 +1037,7 @@
   });
 
   document.addEventListener('mouseleave', () => {
-    if (dragging) return;
+    if (dragging || voiceSession) return;
     syncIgnore(true);
     if (hovering) {
       hovering = false;
@@ -1015,6 +1046,10 @@
   });
 
   island.addEventListener('click', () => {
+    if (voiceClickGuard) {
+      voiceClickGuard = false;
+      return;
+    }
     if (mode === 'open') return;
     openIsland();
   });
@@ -1137,6 +1172,442 @@
 
   els.dragHandle.addEventListener('pointerup', endDrag);
   els.dragHandle.addEventListener('pointercancel', endDrag);
+
+  /* ---------------------------------------------------------------- */
+  /* Doubao long-press voice                                           */
+  /* ---------------------------------------------------------------- */
+
+  const VOICE_SKIP_TARGET = '#dragHandle, button, input, textarea, select, a, label';
+  const VOICE_ERROR_KEYS = {
+    'not-running': 'voice.errorNotRunning',
+    'bad-shortcut': 'voice.errorShortcut',
+    reserved: 'voice.errorReserved',
+    disabled: 'voice.errorDisabled',
+    unsupported: 'voice.errorUnsupported',
+    'focus-failed': 'voice.errorFocus',
+    'send-failed': 'voice.errorSend',
+  };
+
+  function normalizedHoldMs() {
+    const value = Number(settings.doubaoHoldMs);
+    if (!Number.isFinite(value)) return 1000;
+    return Math.max(600, Math.min(1500, Math.round(value / 100) * 100));
+  }
+
+  function formatHoldMs(ms) {
+    return `${(ms / 1000).toFixed(1)}s`;
+  }
+
+  function voiceMode() {
+    return settings.doubaoMode === 'tap' ? 'tap' : 'hold';
+  }
+
+  function doubaoErrorText(error) {
+    return t(VOICE_ERROR_KEYS[error] || 'voice.errorGeneric');
+  }
+
+  function updateDoubaoUI() {
+    if (!els.doubaoWrap) return;
+    const supported = appPlatform === 'win32';
+    els.doubaoWrap.classList.toggle('is-disabled', !supported);
+    els.doubaoWrap.classList.toggle('is-on', supported && !!settings.doubaoVoice);
+
+    const voiceToggle = document.querySelector('[data-setting="doubaoVoice"]');
+    if (voiceToggle) {
+      voiceToggle.disabled = !supported;
+      const row = voiceToggle.closest('.switch-row');
+      if (row) row.classList.toggle('is-disabled', !supported);
+    }
+    if (els.doubaoFocus) els.doubaoFocus.disabled = !supported;
+
+    if (els.doubaoShortcutBtn) {
+      els.doubaoShortcutBtn.disabled = !supported;
+      els.doubaoShortcutBtn.classList.toggle('is-recording', shortcutRecording);
+      els.doubaoShortcutBtn.textContent = shortcutRecording
+        ? t('settings.doubaoRecording')
+        : settings.doubaoShortcut || 'Alt+D';
+      els.doubaoShortcutBtn.title = t('settings.doubaoShortcut');
+    }
+
+    if (els.doubaoModeRow) {
+      const mode = voiceMode();
+      els.doubaoModeRow.querySelectorAll('[data-voice-mode]').forEach((btn) => {
+        const active = btn.dataset.voiceMode === mode;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.disabled = !supported;
+      });
+    }
+
+    if (els.doubaoHoldMs) {
+      els.doubaoHoldMs.disabled = !supported;
+      els.doubaoHoldMs.value = String(normalizedHoldMs());
+    }
+    if (els.doubaoHoldMsValue) els.doubaoHoldMsValue.textContent = formatHoldMs(normalizedHoldMs());
+    if (els.doubaoTestBtn) els.doubaoTestBtn.disabled = !supported || shortcutRecording;
+
+    if (els.doubaoState) {
+      let state = 'unsupported';
+      let text = t('settings.doubaoUnsupported');
+      if (supported) {
+        if (!doubaoRuntime.known) {
+          state = 'checking';
+          text = t('settings.doubaoChecking');
+        } else if (doubaoRuntime.running) {
+          state = 'running';
+          text = t('settings.doubaoRunning');
+        } else {
+          state = 'stopped';
+          text = t('settings.doubaoNotRunning');
+        }
+      }
+      els.doubaoState.dataset.state = state;
+      els.doubaoState.textContent = text;
+    }
+  }
+
+  function refreshDoubaoStatus(force = false) {
+    if (appPlatform !== 'win32' || typeof api.doubaoStatus !== 'function') {
+      doubaoRuntime = { supported: false, running: false, known: true, at: Date.now() };
+      updateDoubaoUI();
+      return Promise.resolve(doubaoRuntime);
+    }
+    if (doubaoStatusPromise) return doubaoStatusPromise;
+    if (!force && doubaoRuntime.known && Date.now() - doubaoRuntime.at < 4000) {
+      return Promise.resolve(doubaoRuntime);
+    }
+    doubaoStatusPromise = Promise.resolve()
+      .then(() => api.doubaoStatus())
+      .then((res) => {
+        doubaoRuntime = {
+          supported: !res || res.supported !== false,
+          running: !!(res && res.running),
+          known: true,
+          at: Date.now(),
+        };
+        return doubaoRuntime;
+      })
+      .catch(() => {
+        doubaoRuntime = { supported: true, running: false, known: false, at: Date.now() };
+        return doubaoRuntime;
+      })
+      .finally(() => {
+        doubaoStatusPromise = null;
+        updateDoubaoUI();
+      });
+    return doubaoStatusPromise;
+  }
+
+  function isReservedShortcut(value) {
+    const text = String(value || '').replace(/\s+/g, '').toUpperCase();
+    return text === 'ALT+SHIFT+D' || text === 'ALT+SHIFT+N';
+  }
+
+  function shortcutFromEvent(event) {
+    const code = event.code || '';
+    const named = {
+      Space: 'Space',
+      Tab: 'Tab',
+      Enter: 'Enter',
+      NumpadEnter: 'Enter',
+      Escape: 'Escape',
+      Backspace: 'Backspace',
+      Delete: 'Delete',
+      Insert: 'Insert',
+      Home: 'Home',
+      End: 'End',
+      PageUp: 'PageUp',
+      PageDown: 'PageDown',
+      ArrowUp: 'Up',
+      ArrowDown: 'Down',
+      ArrowLeft: 'Left',
+      ArrowRight: 'Right',
+      Semicolon: ';',
+      Equal: '=',
+      Comma: ',',
+      Minus: '-',
+      Period: '.',
+      Slash: '/',
+      Backquote: '`',
+      BracketLeft: '[',
+      Backslash: '\\',
+      BracketRight: ']',
+      Quote: "'",
+    };
+    let key = named[code] || '';
+    if (code === 'AltRight') key = 'RAlt';
+    if (!key && /^Key[A-Z]$/.test(code)) key = code.slice(3);
+    if (!key && /^Digit[0-9]$/.test(code)) key = code.slice(5);
+    if (!key && /^Numpad[0-9]$/.test(code)) key = code.slice(6);
+    if (!key && /^F([1-9]|1[0-9]|2[0-4])$/.test(code)) key = code;
+    if (!key) return null;
+    if (code === 'AltRight') return { value: 'RAlt' };
+
+    const mods = [];
+    if (event.ctrlKey) mods.push('Ctrl');
+    if (event.altKey) mods.push('Alt');
+    if (event.shiftKey) mods.push('Shift');
+    if (event.metaKey) mods.push('Win');
+    if (!mods.length && !/^F([1-9]|1[0-9]|2[0-4])$/.test(key)) return { needModifier: true };
+    return { value: mods.concat(key).join('+') };
+  }
+
+  function stopShortcutRecording() {
+    if (!shortcutRecording) return;
+    shortcutRecording = false;
+    if (shortcutsSuspended) {
+      shortcutsSuspended = false;
+      try {
+        const task = api.resumeShortcuts && api.resumeShortcuts();
+        if (task && task.catch) task.catch(() => {});
+      } catch {}
+    }
+    updateDoubaoUI();
+  }
+
+  function startShortcutRecording() {
+    if (shortcutRecording || appPlatform !== 'win32') return;
+    shortcutRecording = true;
+    shortcutsSuspended = true;
+    try {
+      const task = api.suspendShortcuts && api.suspendShortcuts();
+      if (task && task.catch) task.catch(() => {});
+    } catch {}
+    stopVoiceGesture(false);
+    updateDoubaoUI();
+    if (els.doubaoShortcutBtn) els.doubaoShortcutBtn.focus();
+  }
+
+  async function saveDoubaoShortcut(value) {
+    settings.doubaoShortcut = value;
+    stopShortcutRecording();
+    updateDoubaoUI();
+    try {
+      const res = await api.setSettings({ doubaoShortcut: value });
+      if (res) settings = { ...settings, ...res };
+      updateDoubaoUI();
+      showToast(t('settings.saved'));
+    } catch {
+      showToast(t('settings.failed'));
+    }
+  }
+
+  function releaseVoiceCapture(session) {
+    if (!session || session.captureReleased) return;
+    session.captureReleased = true;
+    try {
+      if (island.hasPointerCapture(session.pointerId)) island.releasePointerCapture(session.pointerId);
+    } catch {}
+  }
+
+  function clearVoiceVisuals() {
+    island.classList.remove('is-voice-arming', 'is-voice-active', 'is-voice-error');
+    island.style.removeProperty('--voice-hold');
+  }
+
+  function hideVoiceSession(session) {
+    if (voiceSession !== session) return;
+    clearTimeout(session.hudTimer);
+    releaseVoiceCapture(session);
+    clearVoiceVisuals();
+    voiceSession = null;
+  }
+
+  function scheduleVoiceHide(session, delay) {
+    clearTimeout(voiceHideTimer);
+    voiceHideTimer = setTimeout(() => hideVoiceSession(session), delay);
+  }
+
+  function refreshVoiceHudText() {
+    if (!voiceSession || !els.voiceHudText) return;
+    if (voiceSession.phase === 'arming') {
+      els.voiceHudText.textContent = t('voice.holdHint');
+    } else if (voiceSession.phase === 'active') {
+      els.voiceHudText.textContent = voiceSession.mode === 'tap' || voiceSession.tapSent
+        ? t('voice.tapSent')
+        : t('voice.listening');
+    } else if (voiceSession.phase === 'done') {
+      els.voiceHudText.textContent = t('voice.done');
+    } else if (voiceSession.phase === 'error') {
+      els.voiceHudText.textContent = voiceSession.errorText || t('voice.errorGeneric');
+    }
+  }
+
+  function showVoiceError(error) {
+    const session = voiceSession;
+    if (session) {
+      session.phase = 'error';
+      session.active = false;
+      session.errorText = doubaoErrorText(error);
+      clearTimeout(session.timer);
+      clearTimeout(session.safetyTimer);
+      releaseVoiceCapture(session);
+    }
+    const text = session ? session.errorText : doubaoErrorText(error);
+    island.classList.remove('is-voice-arming', 'is-voice-active');
+    island.classList.add('is-voice-error');
+    if (els.voiceHudText) els.voiceHudText.textContent = text;
+    showToast(text);
+    if (session) scheduleVoiceHide(session, 2200);
+  }
+
+  async function activateVoice(session) {
+    if (voiceSession !== session || session.finished) return;
+    session.timer = null;
+    clearTimeout(session.hudTimer);
+    session.phase = 'active';
+    session.active = true;
+    session.startedAt = Date.now();
+    voiceClickGuard = true;
+    island.classList.remove('is-voice-arming');
+    island.classList.add('is-voice-active');
+    refreshVoiceHudText();
+    session.safetyTimer = setTimeout(() => finishVoicePress(true), 60000);
+
+    let res;
+    try {
+      res = await api.doubaoVoice({ phase: 'start' });
+    } catch {
+      res = { ok: false, error: 'send-failed' };
+    }
+    if (voiceSession !== session) return;
+    if (!res || !res.ok) {
+      if (session.finished) showToast(doubaoErrorText(res && res.error));
+      else showVoiceError(res && res.error);
+      return;
+    }
+    if (session.finished) return;
+    session.tapSent = res.action !== 'down' || session.mode === 'tap';
+    refreshVoiceHudText();
+    if (session.tapSent) scheduleVoiceHide(session, 1600);
+  }
+
+  function finishVoicePress(force = false) {
+    const session = voiceSession;
+    if (!session || session.finished) return;
+    if (session.phase === 'error') return;
+    session.finished = true;
+    clearTimeout(session.timer);
+    clearTimeout(session.safetyTimer);
+    clearTimeout(session.hudTimer);
+    releaseVoiceCapture(session);
+
+    if (session.phase === 'arming') {
+      clearTimeout(voiceHideTimer);
+      hideVoiceSession(session);
+      return;
+    }
+
+    if (session.phase === 'active' && session.mode === 'hold' && !session.tapSent) {
+      try {
+        const task = api.doubaoVoice({ phase: 'stop' });
+        if (task && task.catch) task.catch(() => {});
+      } catch {}
+    }
+    session.phase = 'done';
+    refreshVoiceHudText();
+    scheduleVoiceHide(session, force ? 420 : 520);
+  }
+
+  function stopVoiceGesture(showDone = true) {
+    if (!voiceSession) return;
+    if (voiceSession.phase === 'arming') {
+      clearTimeout(voiceSession.timer);
+      hideVoiceSession(voiceSession);
+      return;
+    }
+    if (voiceSession.phase === 'active') {
+      if (showDone) finishVoicePress();
+      else finishVoicePress(true);
+    }
+  }
+
+  function onVoicePointerDown(event) {
+    if (!settings.doubaoVoice || appPlatform !== 'win32') return;
+    if (mode !== 'idle' && mode !== 'hover') return;
+    if (event.button !== 0) return;
+    if (shortcutRecording || isEditing() || voiceSession) return;
+    if (event.target.closest && event.target.closest(VOICE_SKIP_TARGET)) return;
+
+    const holdMs = normalizedHoldMs();
+    const session = {
+      pointerId: event.pointerId,
+      mode: voiceMode(),
+      holdMs,
+      phase: 'arming',
+      active: false,
+      finished: false,
+      tapSent: false,
+      timer: null,
+      safetyTimer: null,
+      hudTimer: null,
+      captureReleased: false,
+    };
+    voiceClickGuard = false;
+    voiceSession = session;
+    clearTimeout(voiceHideTimer);
+    clearVoiceVisuals();
+    try {
+      island.setPointerCapture(event.pointerId);
+    } catch {}
+    session.hudTimer = setTimeout(() => {
+      if (voiceSession !== session || session.phase !== 'arming') return;
+      island.classList.add('is-voice-arming');
+      island.style.setProperty('--voice-hold', `${Math.max(120, holdMs - 180)}ms`);
+      if (els.voiceHudText) els.voiceHudText.textContent = t('voice.holdHint');
+    }, 180);
+    session.timer = setTimeout(() => activateVoice(session), holdMs);
+    lastInteract = Date.now();
+  }
+
+  island.addEventListener('pointerdown', onVoicePointerDown);
+
+  window.addEventListener('pointerup', (event) => {
+    if (!voiceSession) return;
+    if (voiceSession.pointerId !== event.pointerId) return;
+    finishVoicePress();
+  }, true);
+
+  window.addEventListener('pointercancel', (event) => {
+    if (!voiceSession) return;
+    if (voiceSession.pointerId !== event.pointerId) return;
+    finishVoicePress(true);
+  }, true);
+
+  window.addEventListener('blur', () => {
+    if (shortcutRecording) stopShortcutRecording();
+  });
+
+  window.addEventListener('keydown', (event) => {
+    if (!shortcutRecording) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.key === 'Escape') {
+      stopShortcutRecording();
+      return;
+    }
+    if (event.repeat || ['Control', 'Shift', 'Alt', 'Meta'].includes(event.key)) return;
+    const parsed = shortcutFromEvent(event);
+    if (!parsed) {
+      showToast(t('settings.doubaoNeedModifier'));
+      return;
+    }
+    if (parsed.needModifier) {
+      showToast(t('settings.doubaoNeedModifier'));
+      return;
+    }
+    if (isReservedShortcut(parsed.value)) {
+      showToast(t('settings.doubaoReserved'));
+      return;
+    }
+    saveDoubaoShortcut(parsed.value);
+  }, true);
+
+  document.addEventListener('pointerdown', (event) => {
+    if (!shortcutRecording) return;
+    if (event.target.closest && event.target.closest('#doubaoShortcutBtn')) return;
+    stopShortcutRecording();
+  }, true);
 
   /* ---------------------------------------------------------------- */
   /* volume                                                            */
@@ -2196,22 +2667,24 @@
   /* ---------------------------------------------------------------- */
 
   function applyPlatformUI() {
-    if (!els.fullscreenHint) return;
-    const mac = appPlatform === 'darwin';
-    const wayland = appPlatform === 'linux' && appWayland;
-    const disabled = mac || wayland;
-    const hint = mac
-      ? 'settings.fullscreenMacHint'
-      : wayland
-        ? 'settings.fullscreenWaylandHint'
-        : 'settings.fullscreenHint';
-    els.fullscreenHint.textContent = t(hint);
-    const input = document.querySelector('[data-setting="fullscreenHide"]');
-    if (input) {
-      input.disabled = disabled;
-      const row = input.closest('.switch-row');
-      if (row) row.classList.toggle('is-disabled', disabled);
+    if (els.fullscreenHint) {
+      const mac = appPlatform === 'darwin';
+      const wayland = appPlatform === 'linux' && appWayland;
+      const disabled = mac || wayland;
+      const hint = mac
+        ? 'settings.fullscreenMacHint'
+        : wayland
+          ? 'settings.fullscreenWaylandHint'
+          : 'settings.fullscreenHint';
+      els.fullscreenHint.textContent = t(hint);
+      const input = document.querySelector('[data-setting="fullscreenHide"]');
+      if (input) {
+        input.disabled = disabled;
+        const row = input.closest('.switch-row');
+        if (row) row.classList.toggle('is-disabled', disabled);
+      }
     }
+    updateDoubaoUI();
   }
 
   function applySettingsUI() {
@@ -2231,6 +2704,7 @@
         pill.title = `${t('settings.languageAuto')} · ${active ? active.label : language}`;
       }
     });
+    updateDoubaoUI();
     if (stats) applyStats(stats);
   }
 
@@ -2255,6 +2729,19 @@
         }
 
         settings[key] = checked;
+        if (key === 'doubaoVoice') {
+          if (!checked) stopVoiceGesture(false);
+          else refreshDoubaoStatus(true);
+          updateDoubaoUI();
+          if (checked) {
+            requestAnimationFrame(() => {
+              if (els.doubaoWrap && els.doubaoWrap.scrollIntoView) {
+                els.doubaoWrap.scrollIntoView({ block: 'nearest' });
+              }
+            });
+          }
+        }
+        if (key === 'doubaoFocus') updateDoubaoUI();
         if (key === 'lyrics') {
           if (checked) loadLyrics();
           else {
@@ -2281,6 +2768,76 @@
         showToast(t('settings.saved'));
       });
     });
+
+    if (els.doubaoShortcutBtn) {
+      els.doubaoShortcutBtn.addEventListener('click', () => {
+        lastInteract = Date.now();
+        if (shortcutRecording) stopShortcutRecording();
+        else startShortcutRecording();
+      });
+    }
+
+    if (els.doubaoModeRow) {
+      els.doubaoModeRow.addEventListener('click', async (event) => {
+        const btn = event.target.closest('[data-voice-mode]');
+        if (!btn || btn.disabled) return;
+        const mode = btn.dataset.voiceMode === 'tap' ? 'tap' : 'hold';
+        lastInteract = Date.now();
+        if (settings.doubaoMode === mode) return;
+        settings.doubaoMode = mode;
+        stopVoiceGesture(false);
+        updateDoubaoUI();
+        try {
+          const res = await api.setSettings({ doubaoMode: mode });
+          if (res) settings = { ...settings, ...res };
+        } catch {}
+        updateDoubaoUI();
+        showToast(t('settings.saved'));
+      });
+    }
+
+    if (els.doubaoHoldMs) {
+      els.doubaoHoldMs.addEventListener('input', () => {
+        settings.doubaoHoldMs = Number(els.doubaoHoldMs.value) || 1000;
+        const ms = normalizedHoldMs();
+        if (els.doubaoHoldMsValue) els.doubaoHoldMsValue.textContent = formatHoldMs(ms);
+      });
+      els.doubaoHoldMs.addEventListener('change', async () => {
+        const ms = normalizedHoldMs();
+        settings.doubaoHoldMs = ms;
+        updateDoubaoUI();
+        try {
+          const res = await api.setSettings({ doubaoHoldMs: ms });
+          if (res) settings = { ...settings, ...res };
+        } catch {}
+        updateDoubaoUI();
+        showToast(t('settings.saved'));
+      });
+    }
+
+    if (els.doubaoTestBtn) {
+      els.doubaoTestBtn.addEventListener('click', async () => {
+        if (els.doubaoTestBtn.disabled || appPlatform !== 'win32') return;
+        lastInteract = Date.now();
+        stopVoiceGesture(false);
+        els.doubaoTestBtn.disabled = true;
+        els.doubaoTestBtn.textContent = t('settings.doubaoTesting');
+        try {
+          const res = await api.doubaoVoice({ phase: 'test' });
+          if (res && res.ok) {
+            showToast(t('settings.doubaoTestOk'));
+          } else {
+            showToast(doubaoErrorText(res && res.error));
+            refreshDoubaoStatus(true);
+          }
+        } catch {
+          showToast(t('settings.doubaoTestFail'));
+        } finally {
+          els.doubaoTestBtn.textContent = t('settings.doubaoTest');
+          updateDoubaoUI();
+        }
+      });
+    }
 
     els.accentRow.addEventListener('click', async (event) => {
       const dot = event.target.closest('.accent-dot');
@@ -2344,6 +2901,7 @@
 
     updateFocusUI();
     applySettingsUI();
+    refreshVoiceHudText();
     scheduleMarquee(120);
   }
 
@@ -2479,6 +3037,8 @@
         appPlatform = initial.platform;
         appWayland = !!initial.wayland;
         applyPlatformUI();
+        updateDoubaoUI();
+        if (settings.doubaoVoice) refreshDoubaoStatus(true);
       }
       if (initial.version) els.settingsVersion.textContent = `v${initial.version}`;
       if (!gotLiveMedia && initial.media) applyMedia(initial.media);
