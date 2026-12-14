@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.4.0] - 2026-12-14
 
 ### Added
 
@@ -18,8 +18,12 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The default Doubao trigger is now **Press once**, matching shortcuts that
+  start and stop voice input on separate presses. Existing saved settings are
+  unchanged.
 - Doubao voice controls are disabled with a Windows-only note on Linux and
   macOS.
+- Version bumped to 1.4.0.
 
 ## [1.3.0] - 2026-12-10
 

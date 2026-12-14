@@ -48,7 +48,7 @@ const DEFAULT_SETTINGS = {
   windowPos: null,
   doubaoVoice: false,
   doubaoShortcut: 'Alt+D',
-  doubaoMode: 'hold',
+  doubaoMode: 'tap',
   doubaoHoldMs: 1000,
   doubaoFocus: false,
 };

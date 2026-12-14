@@ -23,11 +23,11 @@ Get the latest package from [Releases](../../releases/latest).
 
 | Platform | Package | Notes |
 | --- | --- | --- |
-| Windows 10/11 | `CitrusTermIsland-Setup-1.3.0-x64.exe` | The installer shows a language page: English, 简体中文, 繁體中文, or 日本語. On a fresh install, that choice becomes the app language. |
-| Linux x64 | `CitrusTermIsland-1.3.0-linux-x86_64.AppImage` | Portable; make it executable and run it. |
-| Debian / Ubuntu | `CitrusTermIsland-1.3.0-linux-amd64.deb` | Install with your package manager. |
-| macOS Intel | `CitrusTermIsland-1.3.0-mac-x64.dmg` | Drag the app to Applications. |
-| macOS Apple silicon | `CitrusTermIsland-1.3.0-mac-arm64.dmg` | Drag the app to Applications. |
+| Windows 10/11 | `CitrusTermIsland-Setup-1.4.0-x64.exe` | The installer shows a language page: English, 简体中文, 繁體中文, or 日本語. On a fresh install, that choice becomes the app language. |
+| Linux x64 | `CitrusTermIsland-1.4.0-linux-x86_64.AppImage` | Portable; make it executable and run it. |
+| Debian / Ubuntu | `CitrusTermIsland-1.4.0-linux-amd64.deb` | Install with your package manager. |
+| macOS Intel | `CitrusTermIsland-1.4.0-mac-x64.dmg` | Drag the app to Applications. |
+| macOS Apple silicon | `CitrusTermIsland-1.4.0-mac-arm64.dmg` | Drag the app to Applications. |
 
 The packages are currently **unsigned**. Windows SmartScreen may ask you to
 confirm the publisher, and macOS Gatekeeper may require right-click → **Open** the
@@ -96,9 +96,9 @@ different Doubao versions instead of hardcoding one key combination.
 - Set the same shortcut as Doubao's voice input, then click the shortcut button
   and press it. `Alt + Shift + D` and `Alt + Shift + N` are reserved for the
   island.
-- Choose **Hold to talk** if Doubao listens only while the shortcut is held, or
-  **Press once** if one press starts and stops listening. Try the other mode if
-  voice input does not start.
+- The default is **Press once**, which suits Doubao shortcuts that start and
+  stop on separate presses. Choose **Hold to talk** if Doubao listens only while
+  the shortcut is held.
 - Enable **Focus Doubao first** when Doubao only responds while it is the active
   window. Some versions require this.
 - **Test** sends the configured shortcut once without holding the island.

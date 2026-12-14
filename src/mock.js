@@ -276,7 +276,7 @@
       initial: async () => ({
         media: snapshot(),
         stats: makeStats(),
-        version: '1.3.0',
+        version: '1.4.0',
         language,
       }),
       setIgnore: () => {},

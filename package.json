@@ -1,7 +1,7 @@
 {
   "name": "dynamic-island",
   "productName": "灵动岛",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "CitrusTerm Island is a lightweight desktop island for media, lyrics, system stats, notes, todos, clipboard, apps, and focus sessions on Windows, Linux, and macOS.",
   "main": "main.js",
   "author": "The Dynamic Island Authors",

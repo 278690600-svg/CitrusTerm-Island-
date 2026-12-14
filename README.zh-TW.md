@@ -19,11 +19,11 @@
 
 | 平台 | 安裝包 | 說明 |
 | --- | --- | --- |
-| Windows 10/11 | `CitrusTermIsland-Setup-1.3.0-x64.exe` | 安裝程式會顯示語言選擇頁：English、简体中文、繁體中文、日本語。全新安裝時，所選語言會成為應用程式語言。 |
-| Linux x64 | `CitrusTermIsland-1.3.0-linux-x86_64.AppImage` | 免安裝；賦予執行權限後直接執行。 |
-| Debian / Ubuntu | `CitrusTermIsland-1.3.0-linux-amd64.deb` | 用系統套件管理員安裝。 |
-| macOS Intel | `CitrusTermIsland-1.3.0-mac-x64.dmg` | 將應用程式拖入「應用程式」資料夾。 |
-| macOS Apple 晶片 | `CitrusTermIsland-1.3.0-mac-arm64.dmg` | 將應用程式拖入「應用程式」資料夾。 |
+| Windows 10/11 | `CitrusTermIsland-Setup-1.4.0-x64.exe` | 安裝程式會顯示語言選擇頁：English、简体中文、繁體中文、日本語。全新安裝時，所選語言會成為應用程式語言。 |
+| Linux x64 | `CitrusTermIsland-1.4.0-linux-x86_64.AppImage` | 免安裝；賦予執行權限後直接執行。 |
+| Debian / Ubuntu | `CitrusTermIsland-1.4.0-linux-amd64.deb` | 用系統套件管理員安裝。 |
+| macOS Intel | `CitrusTermIsland-1.4.0-mac-x64.dmg` | 將應用程式拖入「應用程式」資料夾。 |
+| macOS Apple 晶片 | `CitrusTermIsland-1.4.0-mac-arm64.dmg` | 將應用程式拖入「應用程式」資料夾。 |
 
 目前安裝包 **未簽章**。Windows SmartScreen 可能要求確認發行者；macOS 首次開啟可能需要在右鍵選單中選擇 **打開**。後續可為正式版本設定簽章，無需更動應用程式程式碼。
 
@@ -69,7 +69,7 @@ macOS 與 Linux 的全新安裝會在首次啟動時詢問介面語言；之後�
 豆包桌面用戶端執行時，長按頂部膠囊約 1 秒（可在設定中調整）即可喚起豆包語音輸入。靈動島會重放你在 **設定 → 豆包語音** 中錄製的快速鍵，因此不綁定某個豆包版本。
 
 - 先在豆包中確認語音快速鍵，再點擊快速鍵按鈕並按下同一組合鍵。`Alt + Shift + D` 和 `Alt + Shift + N` 為靈動島保留。
-- 若豆包只在按住快速鍵時收音，選擇 **按住說話**；若按一下即可開始或結束，選擇 **按一下**。沒有反應時換一種模式再試。
+- 預設使用 **按一下**，適合「按一下開始、再按一下結束」的豆包語音快速鍵；若豆包只在按住快速鍵時收音，改為 **按住說話**。
 - 若豆包只在前台時回應快速鍵，開啟 **先切換到豆包**。
 - **測試** 會直接傳送一次快速鍵，無需長按膠囊。
 - 若豆包以管理員身分執行，而靈動島不是，Windows 可能攔截模擬按鍵；請讓兩者使用相同權限執行。
